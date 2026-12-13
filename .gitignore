@@ -1,0 +1,13 @@
+# secrets
+.env
+*.env
+!.env.example
+
+# runtime data created by the stack
+stack/couchdb/data/
+stack/obsidian/
+backups/
+
+# editor / OS noise
+.DS_Store
+*.swp

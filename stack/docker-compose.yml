@@ -1,0 +1,49 @@
+services:
+  couchdb:
+    image: couchdb:3
+    container_name: obsidian-couchdb
+    restart: unless-stopped
+    environment:
+      - COUCHDB_USER=${COUCHDB_USER}
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD}
+    volumes:
+      - ./couchdb/data:/opt/couchdb/data
+      - ./couchdb/local.d:/opt/couchdb/etc/local.d
+    ports:
+      - "5984:5984"
+    healthcheck:
+      # require_valid_user is on, so the check must log in ($$ = shell reads the vars, not compose)
+      test: ["CMD-SHELL", "curl -fs -u \"$$COUCHDB_USER:$$COUCHDB_PASSWORD\" http://localhost:5984/_up || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  obsidian:
+    image: lscr.io/linuxserver/obsidian:latest
+    container_name: obsidian
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+      # Optional HTTP basic auth in front of the web UI.
+      # Cloudflare Access already protects the public route; keep these if
+      # people you don't trust can reach your LAN / tailnet.
+      - CUSTOM_USER=${OBSIDIAN_USER}
+      - PASSWORD=${OBSIDIAN_PASSWORD}
+      # Streaming defaults (see docs/09-streaming-performance.md).
+      # Use the encoder name your Selkies panel shows (h264enc or x264enc).
+      - SELKIES_ENCODER=h264enc
+      - SELKIES_FRAMERATE=30
+      - SELKIES_VIDEO_STREAMING_MODE=true
+    volumes:
+      - ./obsidian/config:/config
+      - ./custom-services.d:/custom-services.d:ro
+    ports:
+      - "3010:3000"   # HTTP  (LAN only, optional)
+      - "3011:3001"   # HTTPS (self-signed) - Caddy and the Cloudflare tunnel point here
+    shm_size: "1gb"
+    depends_on:
+      couchdb:
+        condition: service_healthy

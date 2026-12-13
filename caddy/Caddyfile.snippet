@@ -1,0 +1,33 @@
+# Add these blocks inside your existing wildcard site, e.g.
+#
+#   *.{$DOMAIN} {
+#       tls {
+#           dns cloudflare {env.CF_API_TOKEN}
+#       }
+#       ... other services ...
+#
+#       <paste the blocks below here>
+#
+#       handle {
+#           abort
+#       }
+#   }
+#
+# Replace 192.168.1.10 with the LAN IP of the Docker host running the stack.
+
+    @couchdb host couchdb.{$DOMAIN}
+    handle @couchdb {
+        reverse_proxy 192.168.1.10:5984
+    }
+
+    # The Obsidian container serves its own HTTPS (self-signed) on 3001,
+    # published as 3011. Using it means the app sees an HTTPS origin, which
+    # avoids mixed-content (ws://) websocket errors.
+    @obsidian host obsidian.{$DOMAIN}
+    handle @obsidian {
+        reverse_proxy https://192.168.1.10:3011 {
+            transport http {
+                tls_insecure_skip_verify
+            }
+        }
+    }

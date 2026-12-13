@@ -1,0 +1,20 @@
+services:
+  watchtower:
+    # Maintained fork; the original containrrr/watchtower was archived in Dec 2025
+    image: nickfedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=America/New_York
+      - WATCHTOWER_SCHEDULE=0 0 4 * * *     # 04:00 daily (6 fields: sec min hour day month weekday)
+      - WATCHTOWER_CLEANUP=true             # remove old images after updating
+      - WATCHTOWER_INCLUDE_RESTARTING=true
+      # Optional: notifications via a self-hosted ntfy server. Delete both lines to disable.
+      - WATCHTOWER_NOTIFICATION_URL=ntfy://${NTFY_USER}:${NTFY_PASS}@ntfy.example.com/watchtower
+      - WATCHTOWER_NOTIFICATIONS_LEVEL=info
+
+# Exclude a container from updates by adding to that container:
+#   labels:
+#     - com.centurylinklabs.watchtower.enable=false

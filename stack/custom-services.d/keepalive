@@ -1,0 +1,17 @@
+#!/usr/bin/with-contenv bash
+# Relaunch Obsidian if its window gets closed inside the web UI.
+# linuxserver images run every script in /custom-services.d as an s6 service.
+# Must be owned by root and executable (chmod 755).
+#
+# Named "keepalive" (not "obsidian-...") so `pgrep -x obsidian` can never
+# match this script itself.
+
+sleep 30
+while true; do
+  if ! pgrep -u abc -x obsidian >/dev/null; then
+    echo "[keepalive] Obsidian not running, relaunching"
+    s6-setuidgid abc env HOME=/config DISPLAY="${DISPLAY:-:1}" bash /defaults/autostart &
+    sleep 20
+  fi
+  sleep 5
+done
